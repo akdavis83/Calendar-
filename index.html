@@ -1,486 +1,739 @@
-Here is a simple, self-contained HTML calendar app that lets you check or uncheck each day.
 
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>✅ simple calendar · check/uncheck days</title>
-    <style>
-        * {
-            box-sizing: border-box;
-            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-        }
-        body {
-            min-height: 100vh;
-            margin: 0;
-            background: linear-gradient(145deg, #f8fafc 0%, #e9eef3 100%);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 16px;
-        }
-        .calendar-card {
-            max-width: 700px;
-            width: 100%;
-            background: rgba(255, 255, 255, 0.8);
-            backdrop-filter: blur(2px);
-            border-radius: 42px;
-            box-shadow: 0 20px 35px -8px rgba(0, 20, 30, 0.25), 0 8px 12px -4px rgba(0,0,0,0.05);
-            padding: 28px 24px 32px;
-            border: 1px solid rgba(255, 255, 255, 0.7);
-        }
-        h1 {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            font-weight: 500;
-            font-size: 1.9rem;
-            letter-spacing: -0.02em;
-            color: #1e293b;
-            margin: 0 0 20px 0;
-            padding: 0 8px;
-        }
-        .month-year {
-            background: #ffffffd9;
-            padding: 6px 18px;
-            border-radius: 60px;
-            font-size: 1.2rem;
-            font-weight: 500;
-            color: #0f3b5e;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.02);
-            border: 1px solid #cddae9;
-        }
-        .weekdays {
-            display: grid;
-            grid-template-columns: repeat(7, 1fr);
-            text-align: center;
-            font-weight: 500;
-            font-size: 0.85rem;
-            text-transform: uppercase;
-            letter-spacing: 0.03em;
-            color: #4b6584;
-            margin-bottom: 10px;
-            padding: 0 6px;
-        }
-        .calendar-grid {
-            display: grid;
-            grid-template-columns: repeat(7, 1fr);
-            gap: 8px;
-            margin-bottom: 16px;
-        }
-        .day-cell {
-            aspect-ratio: 1 / 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            background: #ffffff;
-            border-radius: 24px;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.02), 0 1px 3px rgba(0, 0, 0, 0.05);
-            transition: all 0.1s ease;
-            border: 2px solid transparent;
-            font-weight: 500;
-            color: #1e2b3c;
-            cursor: pointer;
-            user-select: none;
-            padding: 0 2px;
-            position: relative;
-        }
-        .day-cell.empty {
-            background: transparent;
-            box-shadow: none;
-            border: 2px solid transparent;
-            cursor: default;
-            pointer-events: none;
-            opacity: 0.4;
-        }
-        .day-cell:not(.empty):hover {
-            background: #f1f9ff;
-            border-color: #aac8e0;
-            transform: scale(0.98);
-        }
-        .day-cell.checked {
-            background: #d4edda;
-            border-color: #2b6e4f;
-            color: #0b3b2a;
-            box-shadow: 0 6px 12px rgba(39, 103, 73, 0.15);
-        }
-        .day-cell.checked .check-indicator {
-            opacity: 1;
-            transform: scale(1);
-        }
-        .day-number {
-            font-size: 1.2rem;
-            font-weight: 500;
-            line-height: 1.2;
-        }
-        .check-indicator {
-            font-size: 1rem;
-            line-height: 1;
-            margin-top: 2px;
-            opacity: 0;
-            transform: scale(0.6);
-            transition: opacity 0.1s, transform 0.1s;
-            color: #1e6b3b;
-            font-weight: 700;
-        }
-        .day-cell.checked .day-number {
-            font-weight: 600;
-            color: #0b3b2a;
-        }
-        .footer-actions {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-top: 18px;
-            padding: 0 6px;
-            gap: 16px;
-        }
-        .btn {
-            background: white;
-            border: 1px solid #cbd5e1;
-            padding: 10px 22px;
-            border-radius: 40px;
-            font-weight: 500;
-            font-size: 0.95rem;
-            color: #1e3a5f;
-            cursor: pointer;
-            transition: all 0.15s;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            letter-spacing: -0.01em;
-        }
-        .btn:hover {
-            background: #f0f7ff;
-            border-color: #8fb4d4;
-            box-shadow: 0 6px 12px rgba(0, 40, 70, 0.06);
-        }
-        .btn:active {
-            transform: scale(0.96);
-            background: #e5eff9;
-        }
-        .btn-outline-danger {
-            color: #7f2b2b;
-            border-color: #e2c1c1;
-        }
-        .btn-outline-danger:hover {
-            background: #fff3f3;
-            border-color: #c97c7c;
-        }
-        .status-badge {
-            font-size: 0.85rem;
-            color: #4c5e72;
-            background: #eef3f9;
-            padding: 6px 14px;
-            border-radius: 40px;
-            font-weight: 450;
-        }
-        .status-badge span {
-            font-weight: 600;
-            color: #1f5e3a;
-        }
-        /* mobile fine-tuning */
-        @media (max-width: 480px) {
-            .calendar-card { padding: 18px 14px 24px; }
-            h1 { font-size: 1.6rem; }
-            .month-year { font-size: 1rem; padding: 4px 12px; }
-            .day-cell { border-radius: 18px; }
-            .day-number { font-size: 1rem; }
-            .btn { padding: 8px 16px; font-size: 0.85rem; }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f6fb">
+<title>Daily Check-in Calendar 2026–2040</title>
+
+<style>
+:root {
+  --page: #f3f6fb;
+  --surface: #ffffff;
+  --ink: #172337;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --checked: #d9f3e3;
+  --checked-border: #36845a;
+  --checked-ink: #155b36;
+  --today: #fff4d6;
+  --today-border: #d49b27;
+  --shadow: 0 8px 28px rgba(25,45,75,.07);
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--page);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+}
+
+button { font: inherit; }
+
+.page-shell {
+  width: min(100% - 28px, 920px);
+  margin: auto;
+  padding: 24px 0 56px;
+}
+
+.top-panel {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: -24px -14px 22px;
+  padding: 18px 14px 14px;
+  background: rgba(243,246,251,.94);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(226,232,240,.8);
+}
+
+.intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 auto 14px;
+  max-width: 920px;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.25rem,4vw,1.8rem);
+  letter-spacing: -.035em;
+  line-height: 1.15;
+}
+
+.date-range {
+  color: var(--muted);
+  font-size: .83rem;
+  margin-top: 4px;
+}
+
+.readme-link {
+  flex: 0 0 auto;
+  color: #245b91;
+  font-size: .9rem;
+  font-weight: 650;
+  text-decoration: none;
+  padding: 9px 12px;
+  border: 1px solid #cbd9e8;
+  border-radius: 999px;
+  background: white;
+}
+
+.readme-link:hover { background: #eaf2fb; }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 10px;
+  max-width: 920px;
+  margin: auto;
+}
+
+.stat {
+  min-width: 0;
+  padding: 10px 13px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(25,45,75,.03);
+}
+
+.stat-label {
+  display: block;
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+
+.stat-value {
+  display: block;
+  margin-top: 2px;
+  font-size: clamp(1.1rem,3.5vw,1.55rem);
+  font-weight: 750;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.toolbar-note {
+  color: var(--muted);
+  font-size: .85rem;
+}
+
+.action-button {
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 8px 13px;
+  color: #334155;
+  background: white;
+  font-size: .85rem;
+  font-weight: 650;
+  cursor: pointer;
+  min-height: 40px;
+}
+
+.action-button:hover { background: #f8fafc; }
+
+.action-button.danger {
+  color: #963d3d;
+  border-color: #e7caca;
+}
+
+.month-list {
+  display: grid;
+  gap: 16px;
+}
+
+.month-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  padding: 17px 18px 18px;
+  scroll-margin-top: 190px;
+}
+
+.month-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.month-heading h2 {
+  margin: 0;
+  font-size: clamp(1.05rem,3.2vw,1.3rem);
+  letter-spacing: -.02em;
+}
+
+.month-count {
+  color: var(--muted);
+  font-size: .82rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.weekdays, .days-grid {
+  display: grid;
+  grid-template-columns: repeat(7,minmax(0,1fr));
+  gap: 7px;
+}
+
+.weekdays { margin-bottom: 7px; }
+
+.weekday {
+  color: #718096;
+  text-align: center;
+  font-size: .72rem;
+  font-weight: 700;
+  padding: 3px 0;
+  text-transform: uppercase;
+}
+
+.day, .day-spacer {
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid #e8edf3;
+  background: #f8fafc;
+  color: #26364b;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background .12s, border-color .12s, transform .12s;
+}
+
+.day:hover {
+  border-color: #9db8d3;
+  background: #eef5fc;
+}
+
+.day:active { transform: scale(.96); }
+
+.day:focus-visible,
+.action-button:focus-visible,
+.readme-link:focus-visible {
+  outline: 3px solid #75a9db;
+  outline-offset: 2px;
+}
+
+.day-number {
+  font-size: clamp(.82rem,2.8vw,1rem);
+  line-height: 1.1;
+  font-weight: 600;
+}
+
+.checkmark {
+  min-height: 12px;
+  color: var(--checked-ink);
+  font-size: .72rem;
+  line-height: 1;
+  font-weight: 900;
+}
+
+.day.checked {
+  background: var(--checked);
+  border: 1.5px solid var(--checked-border);
+  color: var(--checked-ink);
+}
+
+.day.today:not(.checked) {
+  background: var(--today);
+  border: 2px solid var(--today-border);
+}
+
+.day.today.checked {
+  outline: 2px solid var(--today-border);
+  outline-offset: 1px;
+}
+
+.day-spacer { visibility: hidden; }
+
+.end-note {
+  margin-top: 22px;
+  text-align: center;
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+/* Mobile layout */
+@media (max-width:540px) {
+  .page-shell {
+    width: min(100% - 18px,920px);
+    padding-top: 12px;
+  }
+
+  .top-panel {
+    margin: -12px -9px 14px;
+    padding: 12px 9px 10px;
+  }
+
+  .intro { margin-bottom: 10px; }
+
+  .readme-link {
+    padding: 8px 10px;
+    font-size: .82rem;
+  }
+
+  .stats { gap: 6px; }
+
+  .stat {
+    padding: 8px 9px;
+    border-radius: 12px;
+  }
+
+  .stat-label {
+    font-size: .62rem;
+    letter-spacing: .02em;
+  }
+
+  .stat-value { font-size: 1.12rem; }
+
+  .toolbar { align-items: flex-start; }
+
+  .toolbar-note {
+    max-width: 58%;
+    font-size: .78rem;
+    line-height: 1.35;
+  }
+
+  .action-button {
+    min-height: 38px;
+    padding: 7px 10px;
+    font-size: .78rem;
+  }
+
+  .month-list { gap: 11px; }
+
+  .month-card {
+    padding: 13px 10px 14px;
+    border-radius: 16px;
+    scroll-margin-top: 160px;
+  }
+
+  .month-heading { margin-bottom: 11px; }
+
+  .month-count { font-size: .74rem; }
+
+  .weekdays, .days-grid { gap: 5px; }
+
+  .weekday { font-size: .64rem; }
+
+  .day, .day-spacer { border-radius: 9px; }
+
+  .day-number {
+    font-size: clamp(.76rem,4vw,.95rem);
+  }
+
+  .checkmark {
+    min-height: 10px;
+    font-size: .65rem;
+  }
+}
+
+@media (max-width:360px) {
+  .weekdays, .days-grid { gap: 3px; }
+
+  .month-card {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .day, .day-spacer { border-radius: 7px; }
+
+  .month-count { font-size: .68rem; }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}
+</style>
 </head>
+
 <body>
-    <div class="calendar-card">
-        <h1>
-            <span>📅</span>
-            <span class="month-year" id="monthYearDisplay">—</span>
-        </h1>
+<main class="page-shell">
 
-        <!-- weekday headers -->
-        <div class="weekdays">
-            <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+  <header class="top-panel">
+    <div class="intro">
+      <div>
+        <h1>Daily Check-in Calendar</h1>
+        <div class="date-range">
+          December 2026 — December 2040
         </div>
-
-        <!-- calendar grid -->
-        <div class="calendar-grid" id="calendarGrid"></div>
-
-        <!-- footer controls -->
-        <div class="footer-actions">
-            <button class="btn" id="clearAllBtn" title="Uncheck all days in this month">
-                🧹 Clear
-            </button>
-            <div class="status-badge" id="statusBadge">
-                <span id="checkedCount">0</span> checked
-            </div>
-            <button class="btn btn-outline-danger" id="resetAllBtn" title="Reset all months (clear storage)">
-                🔄 Reset all
-            </button>
-        </div>
+      </div>
+      <a class="readme-link" href="README.md">Read me ↗</a>
     </div>
 
-    <script>
-        (function() {
-            // ----- data store -----
-            // key: 'calendar_checked_days'  →  Set of date strings "YYYY-MM-DD"
-            const STORAGE_KEY = 'calendar_checked_days';
+    <section class="stats" aria-label="Calendar statistics">
+      <div class="stat">
+        <span class="stat-label">Days checked</span>
+        <span class="stat-value" id="totalChecked">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Latest streak</span>
+        <span class="stat-value" id="latestStreak">0 days</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Longest streak</span>
+        <span class="stat-value" id="longestStreak">0 days</span>
+      </div>
+    </section>
+  </header>
 
-            // ----- current view state -----
-            let currentYear, currentMonth;   // month: 0–11 (January = 0)
+  <div class="toolbar">
+    <div class="toolbar-note">
+      Tap any date to check it. Your progress saves automatically on this device.
+    </div>
+    <button class="action-button danger" id="resetAll" type="button">
+      Reset all
+    </button>
+  </div>
 
-            // ----- DOM refs -----
-            const gridEl = document.getElementById('calendarGrid');
-            const monthYearDisplay = document.getElementById('monthYearDisplay');
-            const checkedCountSpan = document.getElementById('checkedCount');
-            const clearAllBtn = document.getElementById('clearAllBtn');
-            const resetAllBtn = document.getElementById('resetAllBtn');
+  <section class="month-list" id="monthList"
+    aria-label="Monthly calendars"></section>
 
-            // ----- initialize storage & load -----
-            function loadCheckedDates() {
-                try {
-                    const stored = localStorage.getItem(STORAGE_KEY);
-                    if (stored) {
-                        return new Set(JSON.parse(stored));
-                    }
-                } catch (e) {
-                    console.warn('failed to load checked dates', e);
-                }
-                return new Set();
-            }
+  <p class="end-note">End of calendar · December 2040</p>
+</main>
 
-            let checkedDates = loadCheckedDates();
+<script>
+(() => {
+  "use strict";
 
-            // save set to localStorage
-            function persistCheckedDates() {
-                try {
-                    const arr = Array.from(checkedDates);
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
-                } catch (e) {
-                    console.warn('could not save to localStorage', e);
-                }
-            }
+  const STORAGE_KEY = "daily_checkin_calendar_2026_2040";
 
-            // ----- helper: date string for a given year/month/day -----
-            function dateString(year, month, day) {
-                // month is 0-indexed
-                const m = (month + 1).toString().padStart(2, '0');
-                const d = day.toString().padStart(2, '0');
-                return `${year}-${m}-${d}`;
-            }
+  const START_YEAR = 2026;
+  const START_MONTH = 11;
+  const END_YEAR = 2040;
+  const END_MONTH = 11;
 
-            // ----- update the status badge (total checked days in current month) -----
-            function updateCheckedCountForMonth() {
-                if (!currentYear && currentYear !== 0) return;
-                const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-                let count = 0;
-                for (let d = 1; d <= daysInMonth; d++) {
-                    const ds = dateString(currentYear, currentMonth, d);
-                    if (checkedDates.has(ds)) count++;
-                }
-                checkedCountSpan.textContent = count;
-            }
+  const WEEKDAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 
-            // ----- toggle a day's checked state -----
-            function toggleDay(year, month, day, cellElement) {
-                const ds = dateString(year, month, day);
-                if (checkedDates.has(ds)) {
-                    checkedDates.delete(ds);
-                    cellElement.classList.remove('checked');
-                } else {
-                    checkedDates.add(ds);
-                    cellElement.classList.add('checked');
-                }
-                persistCheckedDates();            // save to localStorage
-                updateCheckedCountForMonth();     // update footer badge
-                // (no full re-render needed – just the class toggle)
-            }
+  const monthList = document.getElementById("monthList");
+  const totalCheckedEl = document.getElementById("totalChecked");
+  const latestStreakEl = document.getElementById("latestStreak");
+  const longestStreakEl = document.getElementById("longestStreak");
 
-            // ----- build the calendar grid for current month/year -----
-            function renderCalendar() {
-                // get first day of the month (0 = Sunday, 1 = Monday ... 6 = Saturday)
-                const firstDayOfMonth = new Date(currentYear, currentMonth, 1).getDay(); // 0 = Sun
-                // we want Monday as first column (index 0 = Monday)
-                // convert: if Sunday(0) -> 6, Monday(1) -> 0, Tuesday(2) -> 1 ... Saturday(6) -> 5
-                let startOffset = (firstDayOfMonth === 0) ? 6 : firstDayOfMonth - 1;
+  let checkedDates = loadDates();
 
-                // total days in month
-                const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+  function loadDates() {
+    try {
+      const parsed = JSON.parse(
+        localStorage.getItem(STORAGE_KEY) || "[]"
+      );
 
-                // update header (month name + year)
-                const monthNames = [
-                    'January', 'February', 'March', 'April', 'May', 'June',
-                    'July', 'August', 'September', 'October', 'November', 'December'
-                ];
-                monthYearDisplay.textContent = `${monthNames[currentMonth]} ${currentYear}`;
+      if (!Array.isArray(parsed)) return new Set();
 
-                // clear grid
-                gridEl.innerHTML = '';
+      return new Set(parsed.filter(value =>
+        typeof value === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+        value >= "2026-12-01" &&
+        value <= "2040-12-31"
+      ));
+    } catch (error) {
+      console.warn("Could not load saved dates:", error);
+      return new Set();
+    }
+  }
 
-                // fill empty cells before first day
-                for (let i = 0; i < startOffset; i++) {
-                    const emptyDiv = document.createElement('div');
-                    emptyDiv.className = 'day-cell empty';
-                    gridEl.appendChild(emptyDiv);
-                }
+  function saveDates() {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify([...checkedDates].sort())
+      );
+    } catch (error) {
+      console.warn("Could not save dates:", error);
+    }
+  }
 
-                // create day cells
-                for (let d = 1; d <= daysInMonth; d++) {
-                    const cell = document.createElement('div');
-                    cell.className = 'day-cell';
+  function dateKey(year, month, day) {
+    return `${year}-${String(month + 1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+  }
 
-                    const ds = dateString(currentYear, currentMonth, d);
-                    const isChecked = checkedDates.has(ds);
+  function monthName(year, month) {
+    return new Date(year,month,1).toLocaleDateString(
+      undefined,
+      {month:"long",year:"numeric"}
+    );
+  }
 
-                    if (isChecked) {
-                        cell.classList.add('checked');
-                    }
+  function getStreakStats() {
+    const dates = [...checkedDates].sort();
 
-                    // day number
-                    const dayNumberSpan = document.createElement('span');
-                    dayNumberSpan.className = 'day-number';
-                    dayNumberSpan.textContent = d;
-                    cell.appendChild(dayNumberSpan);
+    if (dates.length === 0) {
+      return {latest:0,longest:0};
+    }
 
-                    // checkmark indicator
-                    const checkSpan = document.createElement('span');
-                    checkSpan.className = 'check-indicator';
-                    checkSpan.textContent = '✓';
-                    cell.appendChild(checkSpan);
+    let longest = 1;
+    let run = 1;
 
-                    // store data attributes (optional, but easier for event handling)
-                    cell.dataset.year = currentYear;
-                    cell.dataset.month = currentMonth;
-                    cell.dataset.day = d;
+    for (let i=1; i<dates.length; i++) {
+      const previous = new Date(dates[i-1] + "T12:00:00");
+      previous.setDate(previous.getDate()+1);
 
-                    // click handler
-                    cell.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        // toggle the day using the current calendar year/month
-                        toggleDay(currentYear, currentMonth, d, cell);
-                    });
+      const expected = dateKey(
+        previous.getFullYear(),
+        previous.getMonth(),
+        previous.getDate()
+      );
 
-                    gridEl.appendChild(cell);
-                }
+      run = dates[i] === expected ? run+1 : 1;
+      longest = Math.max(longest,run);
+    }
 
-                // fill remaining empty cells to complete the last row (6 or 7 cells per row, but grid is flexible)
-                // we want the total cells (empty + days) to be multiple of 7 for a clean grid.
-                const totalCellsSoFar = startOffset + daysInMonth;
-                const remainder = totalCellsSoFar % 7;
-                if (remainder !== 0) {
-                    const emptyAfter = 7 - remainder;
-                    for (let i = 0; i < emptyAfter; i++) {
-                        const emptyDiv = document.createElement('div');
-                        emptyDiv.className = 'day-cell empty';
-                        gridEl.appendChild(emptyDiv);
-                    }
-                }
+    return {latest:run,longest};
+  }
 
-                // update the checked count badge for current month
-                updateCheckedCountForMonth();
-            }
+  function updateStats() {
+    const stats = getStreakStats();
 
-            // ----- set current month to today's month/year -----
-            function setToToday() {
-                const today = new Date();
-                currentYear = today.getFullYear();
-                currentMonth = today.getMonth();  // 0-indexed
-                renderCalendar();
-            }
+    totalCheckedEl.textContent =
+      checkedDates.size.toLocaleString();
 
-            // ----- clear all checked days in *current month* -----
-            function clearCurrentMonth() {
-                const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-                let anyRemoved = false;
-                for (let d = 1; d <= daysInMonth; d++) {
-                    const ds = dateString(currentYear, currentMonth, d);
-                    if (checkedDates.has(ds)) {
-                        checkedDates.delete(ds);
-                        anyRemoved = true;
-                    }
-                }
-                if (anyRemoved) {
-                    persistCheckedDates();
-                }
-                // re-render to update checkmarks & count
-                renderCalendar();
-            }
+    latestStreakEl.textContent =
+      `${stats.latest} ${stats.latest===1?"day":"days"}`;
 
-            // ----- reset EVERYTHING (remove all checked dates, localStorage, re-render) -----
-            function resetAllData() {
-                if (checkedDates.size === 0) {
-                    // still re-render to be safe
-                    renderCalendar();
-                    return;
-                }
-                checkedDates.clear();
-                persistCheckedDates();
-                renderCalendar();
-            }
+    longestStreakEl.textContent =
+      `${stats.longest} ${stats.longest===1?"day":"days"}`;
+  }
 
-            // ----- event listeners -----
-            clearAllBtn.addEventListener('click', () => {
-                clearCurrentMonth();
-            });
+  function makeDayButton(year,month,day) {
+    const key = dateKey(year,month,day);
 
-            resetAllBtn.addEventListener('click', () => {
-                resetAllData();
-            });
+    const button = document.createElement("button");
 
-            // ----- keyboard navigation (simple month switching with alt+arrows) -----
-            window.addEventListener('keydown', (e) => {
-                if (!e.altKey) return;        // only with alt to avoid conflicts
-                if (e.key === 'ArrowLeft') {
-                    e.preventDefault();
-                    // previous month
-                    if (currentMonth === 0) {
-                        currentMonth = 11;
-                        currentYear -= 1;
-                    } else {
-                        currentMonth -= 1;
-                    }
-                    renderCalendar();
-                } else if (e.key === 'ArrowRight') {
-                    e.preventDefault();
-                    // next month
-                    if (currentMonth === 11) {
-                        currentMonth = 0;
-                        currentYear += 1;
-                    } else {
-                        currentMonth += 1;
-                    }
-                    renderCalendar();
-                }
-            });
+    const isChecked = checkedDates.has(key);
+    const today = new Date();
 
-            // ----- start with current month -----
-            setToToday();
+    const isToday =
+      today.getFullYear()===year &&
+      today.getMonth()===month &&
+      today.getDate()===day;
 
-            // Optional: re-sync if other tab changes localStorage (rare but nice)
-            window.addEventListener('storage', (e) => {
-                if (e.key === STORAGE_KEY) {
-                    checkedDates = loadCheckedDates();
-                    renderCalendar();
-                }
-            });
-        })();
-    </script>
+    button.type = "button";
+
+    button.className =
+      `day${isChecked?" checked":""}${isToday?" today":""}`;
+
+    button.setAttribute("aria-pressed",String(isChecked));
+
+    function updateAccessibility() {
+      const label = new Date(year,month,day).toLocaleDateString(
+        undefined,
+        {
+          weekday:"long",
+          month:"long",
+          day:"numeric",
+          year:"numeric"
+        }
+      );
+
+      button.setAttribute(
+        "aria-label",
+        `${label}${checkedDates.has(key)?", checked":", not checked"}`
+      );
+    }
+
+    const number = document.createElement("span");
+    number.className = "day-number";
+    number.textContent = day;
+
+    const check = document.createElement("span");
+    check.className = "checkmark";
+    check.textContent = isChecked?"✓":"";
+
+    button.append(number,check);
+    updateAccessibility();
+
+    button.addEventListener("click",() => {
+      if (checkedDates.has(key)) {
+        checkedDates.delete(key);
+      } else {
+        checkedDates.add(key);
+      }
+
+      saveDates();
+
+      button.classList.toggle(
+        "checked",
+        checkedDates.has(key)
+      );
+
+      button.setAttribute(
+        "aria-pressed",
+        String(checkedDates.has(key))
+      );
+
+      check.textContent =
+        checkedDates.has(key)?"✓":"";
+
+      updateAccessibility();
+      updateMonthCount(year,month);
+      updateStats();
+    });
+
+    return button;
+  }
+
+  function updateMonthCount(year,month) {
+    const card = monthList.querySelector(
+      `[data-month="${year}-${month}"]`
+    );
+
+    if (!card) return;
+
+    const days = new Date(year,month+1,0).getDate();
+    let checked = 0;
+
+    for (let day=1; day<=days; day++) {
+      if (checkedDates.has(dateKey(year,month,day))) {
+        checked++;
+      }
+    }
+
+    card.querySelector(".month-count").textContent =
+      `${checked} / ${days} checked`;
+  }
+
+  function renderCalendar() {
+    const fragment = document.createDocumentFragment();
+
+    for (
+      let year=START_YEAR, month=START_MONTH;
+      year<END_YEAR || (year===END_YEAR && month<=END_MONTH);
+    ) {
+      const card = document.createElement("article");
+      card.className = "month-card";
+      card.dataset.month = `${year}-${month}`;
+
+      const heading = document.createElement("div");
+      heading.className = "month-heading";
+
+      const title = document.createElement("h2");
+      title.textContent = monthName(year,month);
+
+      const count = document.createElement("span");
+      count.className = "month-count";
+
+      heading.append(title,count);
+
+      const weekdayRow = document.createElement("div");
+      weekdayRow.className = "weekdays";
+      weekdayRow.setAttribute("aria-hidden","true");
+
+      WEEKDAYS.forEach(label => {
+        const item = document.createElement("div");
+        item.className = "weekday";
+        item.textContent = label;
+        weekdayRow.appendChild(item);
+      });
+
+      const daysGrid = document.createElement("div");
+      daysGrid.className = "days-grid";
+
+      // Monday-first calendar layout.
+      const firstDay = new Date(year,month,1).getDay();
+      const offset = (firstDay+6)%7;
+
+      for (let i=0; i<offset; i++) {
+        const spacer = document.createElement("div");
+        spacer.className = "day-spacer";
+        spacer.setAttribute("aria-hidden","true");
+        daysGrid.appendChild(spacer);
+      }
+
+      const daysInMonth =
+        new Date(year,month+1,0).getDate();
+
+      for (let day=1; day<=daysInMonth; day++) {
+        daysGrid.appendChild(
+          makeDayButton(year,month,day)
+        );
+      }
+
+      card.append(heading,weekdayRow,daysGrid);
+      fragment.appendChild(card);
+
+      updateMonthCountInElement(card,year,month);
+
+      month++;
+
+      if (month>11) {
+        month=0;
+        year++;
+      }
+    }
+
+    monthList.replaceChildren(fragment);
+    updateStats();
+  }
+
+  function updateMonthCountInElement(card,year,month) {
+    const days = new Date(year,month+1,0).getDate();
+    let checked = 0;
+
+    for (let day=1; day<=days; day++) {
+      if (checkedDates.has(dateKey(year,month,day))) {
+        checked++;
+      }
+    }
+
+    card.querySelector(".month-count").textContent =
+      `${checked} / ${days} checked`;
+  }
+
+  document.getElementById("resetAll").addEventListener(
+    "click",
+    () => {
+      if (!confirm(
+        "Reset every checked day from December 2026 through December 2040? This cannot be undone."
+      )) return;
+
+      checkedDates.clear();
+      saveDates();
+      renderCalendar();
+    }
+  );
+
+  window.addEventListener("storage",event => {
+    if (event.key===STORAGE_KEY) {
+      checkedDates=loadDates();
+      renderCalendar();
+    }
+  });
+
+  renderCalendar();
+})();
+</script>
 </body>
 </html>
-```
-
-How It Works and What You Can Do
-
-You can click any day to mark it as checked or unchecked. The app remembers your choices in your browser.
-
-· Checking Days: Click on any day cell to toggle its checked state. A green checkmark will appear when a day is checked.
-· Monthly Overview: The header shows the current month and year. The badge at the bottom shows how many days are checked in the visible month.
-· Quick Actions: Use the Clear button to uncheck all days in the current month, or Reset all to clear your entire history.
-· Navigation: You can switch between months using the Alt + Left/Right Arrow keys on your keyboard.
-
----
-
-Optimization Tip: You can customize the storage key STORAGE_KEY (line 158) if you need to change how your data is saved in the browser.
